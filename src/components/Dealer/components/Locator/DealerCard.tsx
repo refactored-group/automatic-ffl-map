@@ -11,7 +11,8 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
   const { dealer, index, handleActiveDealer, setActiveDealer, selectDealer, appendFflToCompanyName, nfaCart } = props;
   let isActive = dealer === setActiveDealer;
   const requiresConfirmation = nfaCart && dealer.nfa?.accepts_transfers === null;
-  const selectionDisabled = nfaCart && (!dealer.nfa || dealer.nfa.accepts_transfers === false);
+  const selectionDisabled = appendFflToCompanyName === undefined ||
+    (nfaCart && (!dealer.nfa || dealer.nfa.accepts_transfers === false));
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

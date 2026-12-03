@@ -23,7 +23,8 @@ const Markers = ({ dealers, prevDealersRef, state, setState, selectDealer, setAc
   const map = useMap();
   const nfa = state.activeDealer?.nfa;
   const requiresConfirmation = nfaCart && nfa?.accepts_transfers === null;
-  const selectionDisabled = nfaCart && (!nfa || nfa.accepts_transfers === false);
+  const selectionDisabled = appendFflToCompanyName === undefined ||
+    (nfaCart && (!nfa || nfa.accepts_transfers === false));
 
   const fitMapToBounds = (map: google.maps.Map, dealers: DealerProps[], prevDealersRef: React.MutableRefObject<any[]>) => {
     const bounds = new google.maps.LatLngBounds();

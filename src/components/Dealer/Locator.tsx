@@ -42,7 +42,8 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
       activeDealer: null,
       showMap: false,
       dealersHeight: 0,
-      appendFflToCompanyName: false,
+      appendFflToCompanyName: undefined,
+      settingsFailed: false,
       searchFailed: false,
       nfaSelectionFailed: false,
     };
@@ -113,20 +114,7 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
   componentDidMount() {
     this.mounted = true;
     this.handleSearch();
-    fetch(`${process.env.REACT_APP_HOST}/store-front/api/stores/${this.props.storeHash}`, {
-      method: "GET",
-      headers: { "Content-Type": "application/json" }
-    })
-    .then(res => res.json())
-    .then(data => {
-      this.setState({ appendFflToCompanyName: !!data.append_ffl_to_company_name });
-      if (data.announcement) {
-        this.setState({ announcement: data.announcement }, () => {
-          this.updateDealersHeight();
-        });
-      }
-    })
-    .catch(console.log);
+    void this.loadSettings();
     this.updateDealersHeight();
     window.addEventListener("resize", this.updateDealersHeight);
   }
@@ -173,6 +161,37 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
     }
   };
 
+  private loadSettings = async () => {
+    this.setState({ settingsFailed: false });
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5_000);
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_HOST}/store-front/api/stores/${this.props.storeHash}`, {
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+      });
+      const settings = response.ok ? await response.json() : undefined;
+
+      if (typeof settings?.append_ffl_to_company_name !== 'boolean') {
+        throw new Error('Dealer settings are unavailable');
+      }
+
+      if (this.mounted) {
+        this.setState({
+          announcement: settings.announcement || '',
+          appendFflToCompanyName: settings.append_ffl_to_company_name,
+        }, this.updateDealersHeight);
+      }
+    } catch {
+      if (this.mounted) {
+        this.setState({ settingsFailed: true });
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
   updateDealersHeight = () => {
     if (this.dealersRef?.current) {
       this.setState({ dealersHeight: this.dealersRef.current.clientHeight });
@@ -193,6 +212,14 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
             <div>
               <Header handleCancel={ handleCancel } />
               <Search location={this.state.location} miles={this.state.miles} onChangeLocation={this.onChangeLocation} onHandleKeypress={this.onHandleKeypress} onChangeRadius={this.onChangeRadius} handleSearch={this.handleSearch}/>
+              {this.state.settingsFailed ? (
+                <div role="alert" className="px-4 pb-2 text-sm">
+                  Dealer settings could not load.{' '}
+                  <button type="button" className="underline" onClick={this.loadSettings}>Retry</button>
+                </div>
+              ) : this.state.appendFflToCompanyName === undefined && (
+                <p role="status" className="px-4 pb-2 text-sm">Loading dealer settings…</p>
+              )}
               {this.state.nfaSelectionFailed && (
                 <p role="alert" className="px-4 pb-2 text-sm">
                   We couldn’t confirm this dealer is selectable. Search again or choose another dealer.

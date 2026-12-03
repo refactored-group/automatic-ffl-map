@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import Locator from './Locator';
 
 jest.mock('@vis.gl/react-google-maps', () => ({
@@ -37,16 +37,16 @@ afterEach(() => {
 });
 
 async function searchForDealer(
-  loadSettings: () => Promise<Response>,
+  loadSettings: (signal?: AbortSignal) => Promise<Response>,
   options: { nfaCart?: boolean; nfa?: { accepts_transfers: boolean | null; sot_on_file: boolean; notes: string | null }; fees?: { name: string; amount: string }[] } = {},
 ) {
   const { nfaCart, ...dealerDetails } = options;
-  global.fetch = jest.fn((input: Parameters<typeof fetch>[0]) =>
+  global.fetch = jest.fn((input: Parameters<typeof fetch>[0], init?: RequestInit) =>
     String(input).includes('/dealers?')
       ? Promise.resolve({ ok: true, json: async () => ({ dealers: [{ ...dealer, ...dealerDetails }] }) } as Response)
       : String(input).endsWith('/select')
         ? Promise.resolve({ ok: true, json: async () => ({ success: true }) } as Response)
-        : loadSettings(),
+        : loadSettings(init?.signal ?? undefined),
   );
   const selectDealer = jest.fn();
   render(<Locator {...{ selectDealer, storeHash: 'store', googleMapsApiKey: 'key', showLocator: true, handleCancel: null, nfaCart }} />);
@@ -55,6 +55,77 @@ async function searchForDealer(
   fireEvent.click(screen.getByRole('button', { name: 'search' }));
   return { selectDealer, dealerName: await screen.findByText('Example Dealer') };
 }
+
+async function showDealer(loadSettings: (signal?: AbortSignal) => Promise<Response>) {
+  const { selectDealer, dealerName } = await searchForDealer(loadSettings);
+  fireEvent.click(dealerName);
+  return { selectDealer, buttons: screen.getAllByRole('button', { name: 'SELECT' }) };
+}
+
+it('allows searching but blocks selection until the append setting loads', async () => {
+  let resolveSettings!: (settings: Response) => void;
+  const pendingSettings = new Promise<Response>((resolve) => { resolveSettings = resolve; });
+  const { selectDealer, buttons } = await showDealer(() => pendingSettings);
+
+  expect(buttons).toHaveLength(2);
+  buttons.forEach((button) => {
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+  });
+  expect(selectDealer).not.toHaveBeenCalled();
+
+  await act(async () => { resolveSettings(getSettings(true)); });
+  buttons.forEach((button) => fireEvent.click(button));
+  expect(selectDealer).toHaveBeenCalledTimes(2);
+  expect(selectDealer).toHaveBeenCalledWith(expect.objectContaining({
+    company: `Example Dealer - ${dealer.license}`,
+    fflID: dealer.license,
+  }));
+});
+
+it.each(['failed response', 'invalid setting'])('retries after %s and respects explicit false', async (failure) => {
+  const badSettings = failure === 'failed response'
+    ? { ...getSettings(true), ok: false, status: 503 } as Response
+    : getSettings('false');
+  const loadSettings = jest.fn().mockResolvedValueOnce(badSettings).mockResolvedValueOnce(getSettings(false));
+  const { selectDealer, buttons } = await showDealer(loadSettings);
+
+  buttons.forEach((button) => expect(button).toBeDisabled());
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry' })); });
+  fireEvent.click(buttons[0]);
+  expect(selectDealer).toHaveBeenCalledWith(expect.objectContaining({
+    company: 'Example Dealer',
+    fflID: dealer.license,
+  }));
+});
+
+it('lets shoppers retry a store settings request that stalls', async () => {
+  jest.useFakeTimers();
+  try {
+    let requestStartedAt = 0;
+    const loadSettings = jest.fn()
+      .mockImplementationOnce((signal?: AbortSignal) => new Promise<Response>((_, reject) => {
+        requestStartedAt = Date.now();
+        signal?.addEventListener('abort', () => reject(new Error('Timed out')));
+      }))
+      .mockResolvedValueOnce(getSettings(true));
+    const { selectDealer, buttons } = await showDealer(loadSettings);
+
+    expect(buttons[0]).toBeDisabled();
+    const elapsed = Date.now() - requestStartedAt;
+    await act(async () => { jest.advanceTimersByTime(4_999 - elapsed); });
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    await act(async () => { jest.advanceTimersByTime(1); });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Retry' })); });
+
+    fireEvent.click(buttons[0]);
+    expect(selectDealer).toHaveBeenCalledWith(expect.objectContaining({
+      company: `Example Dealer - ${dealer.license}`,
+    }));
+  } finally {
+    jest.useRealTimers();
+  }
+});
 
 it('offers the same unknown-dealer confirmation on the card and marker without a current SOT', async () => {
   const { selectDealer, dealerName } = await searchForDealer(
