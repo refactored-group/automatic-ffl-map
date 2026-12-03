@@ -97,7 +97,9 @@ const Markers = ({ dealers, prevDealersRef, state, setState, selectDealer, setAc
               </div>
                 <div className='h-12 flex items-center justify-center overflow-hidden'>
                   <button
-                    className={`relative px-4 py-2 rounded block w-full ${state.activeDealer.preferred ? 'bg-secondary' : 'bg-primary hover:bg-hover'}`}
+                    type="button"
+                    disabled={appendFflToCompanyName === undefined}
+                    className={`relative px-4 py-2 rounded block w-full disabled:opacity-50 ${state.activeDealer.preferred ? 'bg-secondary' : 'bg-primary hover:bg-hover'}`}
                     onClick={() => handleSelect(state.activeDealer, selectDealer, { appendFflToCompanyName })}>
                     <span className={`absolute inset-0 rounded ${state.activeDealer.preferred ? 'bg-secondary' : 'bg-primary hover:bg-hover'}`}></span>
                     <span className="relative z-10 font-bold text-white">SELECT</span>
