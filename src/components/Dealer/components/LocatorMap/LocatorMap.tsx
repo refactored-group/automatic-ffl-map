@@ -5,7 +5,7 @@ import { mapConfigs } from './constants';
 import { LocatorMapProps } from './types';
 import formatPhoneNumber from '../../PhoneNumberFormatter'
 
-const LocatorMap = ({ apiKey, dealers, selectDealer, setActiveDealer, activeDealer, showMap, appendFflToCompanyName }: LocatorMapProps) => {
+const LocatorMap = ({ apiKey, dealers, selectDealer, setActiveDealer, activeDealer, showMap, appendFflToCompanyName, nfaCart }: LocatorMapProps) => {
   const [state, setState] = useState({
     activeMarker: null,
     activeDealer: '',
@@ -52,6 +52,7 @@ const LocatorMap = ({ apiKey, dealers, selectDealer, setActiveDealer, activeDeal
           showMap={showMap}
           activeDealer={activeDealer}
           appendFflToCompanyName={appendFflToCompanyName}
+          nfaCart={nfaCart}
         />
       </Map>
     </APIProvider>

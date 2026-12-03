@@ -13,6 +13,7 @@ interface LocatorProps {
   handleCancel: any;
   selectDealer: any;
   googleMapsApiKey: any;
+  nfaCart?: boolean;
 }
 
 interface LocatorState {
@@ -42,6 +43,8 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
       showMap: false,
       dealersHeight: 0,
       appendFflToCompanyName: false,
+      searchFailed: false,
+      nfaSelectionFailed: false,
     };
 
     this.dealersRef = React.createRef();
@@ -59,25 +62,33 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
     if (location && radius) {
       this.setState({
         loading: true,
+        searchFailed: false,
+        nfaSelectionFailed: false,
         currentLocation: location,
         activeDealer: null,
         dealers: []
       });
-      fetch(`${process.env.REACT_APP_HOST}/store-front/api/${this.props.storeHash}/dealers?location=${location}&radius=${radius}`,
+      const query = new URLSearchParams({ location, radius: String(radius) });
+      if (this.props.nfaCart) query.set('ffl_type', 'nfa');
+
+      fetch(`${process.env.REACT_APP_HOST}/store-front/api/${this.props.storeHash}/dealers?${query}`,
         {
           method: "GET",
           headers: {
             "Content-Type": "application/json"
         }
       })
-      .then(res => res.json())
+      .then(res => {
+        if (res.ok === false) throw new Error('Dealer search failed');
+        return res.json();
+      })
       .then(data => {
         this.setState({
           dealers: data.dealers
         });
       })
-      .finally(() => this.setState({searched: true, loading: false}))
-      .catch(console.log);
+      .catch(() => this.setState({ searchFailed: true }))
+      .finally(() => this.setState({ searched: true, loading: false }));
     }
   }
 
@@ -100,6 +111,7 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
   }
 
   componentDidMount() {
+    this.mounted = true;
     this.handleSearch();
     fetch(`${process.env.REACT_APP_HOST}/store-front/api/stores/${this.props.storeHash}`, {
       method: "GET",
@@ -116,17 +128,59 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
     })
     .catch(console.log);
     this.updateDealersHeight();
-    window.addEventListener("resize", this.updateDealersHeight.bind(this));
+    window.addEventListener("resize", this.updateDealersHeight);
   }
 
-  updateDealersHeight() {
+  componentWillUnmount() {
+    this.mounted = false;
+    window.removeEventListener("resize", this.updateDealersHeight);
+  }
+
+  private mounted = false;
+  private nfaSelectionInFlight = false;
+
+  private selectDealer = async (dealer) => {
+    if (!this.props.nfaCart) {
+      this.props.selectDealer(dealer);
+      return;
+    }
+
+    if (this.nfaSelectionInFlight) return;
+    this.nfaSelectionInFlight = true;
+    this.setState({ nfaSelectionFailed: false });
+
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_HOST}/store-front/api/${this.props.storeHash}/dealers/${dealer.id}/select`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ffl_type: 'nfa',
+            license: dealer.fflID,
+            acceptance_confirmed: dealer.nfaAcceptanceConfirmed,
+          }),
+        },
+      );
+      const result = response.ok ? await response.json() : null;
+
+      if (result?.success !== true) throw new Error('Dealer selection could not be validated');
+      if (this.mounted) this.props.selectDealer(dealer);
+    } catch {
+      if (this.mounted) this.setState({ nfaSelectionFailed: true });
+    } finally {
+      this.nfaSelectionInFlight = false;
+    }
+  };
+
+  updateDealersHeight = () => {
     if (this.dealersRef?.current) {
       this.setState({ dealersHeight: this.dealersRef.current.clientHeight });
     }
-  }
+  };
 
   render() {
-    const { handleCancel, selectDealer } = this.props;
+    const { handleCancel, nfaCart } = this.props;
     return (
       <div className="flex flex-col h-screen">
         {this.state.announcement && (
@@ -139,6 +193,11 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
             <div>
               <Header handleCancel={ handleCancel } />
               <Search location={this.state.location} miles={this.state.miles} onChangeLocation={this.onChangeLocation} onHandleKeypress={this.onHandleKeypress} onChangeRadius={this.onChangeRadius} handleSearch={this.handleSearch}/>
+              {this.state.nfaSelectionFailed && (
+                <p role="alert" className="px-4 pb-2 text-sm">
+                  We couldn’t confirm this dealer is selectable. Search again or choose another dealer.
+                </p>
+              )}
             </div>
             <DealerList
               dealersRef={this.dealersRef}
@@ -148,20 +207,23 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
               currentLocation={this.state.currentLocation}
               activeDealer={this.state.activeDealer}
               handleActiveDealer={this.handleActiveDealer}
-              selectDealer={selectDealer}
+              selectDealer={this.selectDealer}
               appendFflToCompanyName={this.state.appendFflToCompanyName}
+              nfaCart={nfaCart}
+              searchFailed={this.state.searchFailed}
             />
           </div>
           <DealerMap
             googleMapsApiKey={this.props.googleMapsApiKey}
             dealers={this.state.dealers}
-            selectDealer={selectDealer}
+            selectDealer={this.selectDealer}
             activeDealer={this.state.activeDealer}
             handleActiveDealer={this.handleActiveDealer}
             showMap={this.state.showMap}
             setShowMap={(show) => this.setState({ showMap: show })}
             dealersHeight={this.state.dealersHeight}
             loading={this.state.loading}
+            nfaCart={nfaCart}
             appendFflToCompanyName={this.state.appendFflToCompanyName} />
         </div>
       </div>

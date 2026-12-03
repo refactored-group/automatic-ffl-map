@@ -5,10 +5,13 @@ import Schedules from './Schedules';
 import './assets/styles.scss';
 import { DealerCardProps } from './types';
 import { handleSelect } from '../LocatorMap/utils';
+import { NfaBadges, NfaTransferNotice } from './NfaDealerDetails';
 
 export default function DealerCard(props: DealerCardProps): JSX.Element {
-  const { dealer, index, handleActiveDealer, setActiveDealer, selectDealer, appendFflToCompanyName } = props;
+  const { dealer, index, handleActiveDealer, setActiveDealer, selectDealer, appendFflToCompanyName, nfaCart } = props;
   let isActive = dealer === setActiveDealer;
+  const requiresConfirmation = nfaCart && dealer.nfa?.accepts_transfers === null;
+  const selectionDisabled = nfaCart && (!dealer.nfa || dealer.nfa.accepts_transfers === false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,7 +39,7 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
           </div>
           <div className="text-gray-500 mt-1">{`${dealer.premise_street}, ${dealer.premise_city}, ${dealer.premise_state} ${dealer.premise_zip}`}</div>
           <a href={`tel:${dealer.phone_number}`} className="text-blue-500 mt-1">{formattedDealerPhoneNumber}</a>
-          <Fees fees={dealer.fees} />
+          <Fees fees={dealer.fees} showNfaFeeNote={isActive && Boolean(dealer.nfa)} />
           <Schedules schedules={dealer.schedules} />
           <div className='mt-1'>
             {dealer.preferred &&
@@ -55,7 +58,7 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
               <span className="tag residential">Residential Address</span>
             }
             {dealer.uuid &&
-              <span className="tag cert-on-file" title="Certificate on file">
+              <span className="tag cert-on-file" role="img" aria-label="FFL certificate on file" title="FFL certificate on file">
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
                   <polyline points="14 2 14 8 20 8"></polyline>
@@ -64,15 +67,21 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
               </span>
             }
           </div>
+          <NfaBadges nfa={dealer.nfa} />
           {isActive &&
-            <div className='h-12 flex items-center justify-center overflow-hidden mt-1'>
+            <>
+              <NfaTransferNotice nfa={dealer.nfa} nfaCart={nfaCart} />
+              <div className='min-h-12 flex items-center justify-center mt-1'>
               <button
-                className={`relative px-4 py-2 rounded block w-full ${dealer.preferred ? 'bg-secondary' : 'bg-primary hover:bg-hover'}`}
-                onClick={(e) => { e.stopPropagation(); handleSelect(dealer, selectDealer, { appendFflToCompanyName }); }}>
+                type="button"
+                disabled={selectionDisabled}
+                className={`relative px-4 py-2 rounded block w-full disabled:opacity-50 ${dealer.preferred ? 'bg-secondary' : 'bg-primary hover:bg-hover'}`}
+                onClick={(e) => { e.stopPropagation(); handleSelect(dealer, selectDealer, { appendFflToCompanyName, nfaCart }); }}>
                 <span className={`absolute inset-0 rounded ${dealer.preferred ? 'bg-secondary' : 'bg-primary hover:bg-hover'}`}></span>
-                <span className="relative font-bold text-white">SELECT</span>
+                <span className="relative font-bold text-white">{requiresConfirmation ? 'Select — I’ve confirmed' : 'SELECT'}</span>
               </button>
-            </div>
+              </div>
+            </>
           }
         </div>
       </div>

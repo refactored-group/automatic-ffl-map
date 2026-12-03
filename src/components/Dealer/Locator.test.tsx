@@ -1,0 +1,141 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import Locator from './Locator';
+
+jest.mock('@vis.gl/react-google-maps', () => ({
+  APIProvider: ({ children }: { children: React.ReactNode }) => children,
+  Map: ({ children }: { children: React.ReactNode }) => children,
+  InfoWindow: ({ children }: { children: React.ReactNode }) => children,
+  Marker: () => null,
+  useMap: () => null,
+}));
+
+const dealer = {
+  id: 123,
+  business_name: 'Example Dealer',
+  fees: [],
+  labels: [],
+  license: '6-04-123-01-5F-03791',
+  phone_number: '5555550100',
+  schedules: [],
+};
+
+const getSettings = (setting: unknown) => ({
+  ok: true,
+  json: async () => ({ append_ffl_to_company_name: setting }),
+}) as Response;
+
+const originalFetch = global.fetch;
+const originalScrollIntoView = Element.prototype.scrollIntoView;
+
+beforeEach(() => {
+  Element.prototype.scrollIntoView = jest.fn();
+});
+
+afterEach(() => {
+  global.fetch = originalFetch;
+  Element.prototype.scrollIntoView = originalScrollIntoView;
+});
+
+async function searchForDealer(
+  loadSettings: () => Promise<Response>,
+  options: { nfaCart?: boolean; nfa?: { accepts_transfers: boolean | null; sot_on_file: boolean; notes: string | null }; fees?: { name: string; amount: string }[] } = {},
+) {
+  const { nfaCart, ...dealerDetails } = options;
+  global.fetch = jest.fn((input: Parameters<typeof fetch>[0]) =>
+    String(input).includes('/dealers?')
+      ? Promise.resolve({ ok: true, json: async () => ({ dealers: [{ ...dealer, ...dealerDetails }] }) } as Response)
+      : String(input).endsWith('/select')
+        ? Promise.resolve({ ok: true, json: async () => ({ success: true }) } as Response)
+        : loadSettings(),
+  );
+  const selectDealer = jest.fn();
+  render(<Locator {...{ selectDealer, storeHash: 'store', googleMapsApiKey: 'key', showLocator: true, handleCancel: null, nfaCart }} />);
+
+  fireEvent.change(screen.getByPlaceholderText('zip code, city, or FFL'), { target: { value: '80001' } });
+  fireEvent.click(screen.getByRole('button', { name: 'search' }));
+  return { selectDealer, dealerName: await screen.findByText('Example Dealer') };
+}
+
+it('offers the same unknown-dealer confirmation on the card and marker without a current SOT', async () => {
+  const { selectDealer, dealerName } = await searchForDealer(
+    async () => getSettings(false),
+    { nfaCart: true, nfa: { accepts_transfers: null, sot_on_file: false, notes: null } },
+  );
+
+  expect(global.fetch).toHaveBeenCalledWith(expect.stringContaining('ffl_type=nfa'), expect.anything());
+  expect(screen.queryByRole('button', { name: 'SOT' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'SOT on file' })).not.toBeInTheDocument();
+  expect(screen.queryByText(/Only select them if/)).not.toBeInTheDocument();
+
+  fireEvent.click(dealerName);
+  expect(screen.getAllByText(/Only select them if/)).toHaveLength(2);
+  const actions = screen.getAllByRole('button', { name: 'Select — I’ve confirmed' });
+  expect(actions).toHaveLength(2);
+  fireEvent.click(actions[0]);
+  await waitFor(() =>
+    expect(selectDealer).toHaveBeenCalledWith(expect.objectContaining({
+      fflType: 'nfa',
+      nfaAcceptanceConfirmed: true,
+    })),
+  );
+  expect(global.fetch).toHaveBeenCalledWith(
+    expect.stringContaining('/dealers/123/select'),
+    expect.objectContaining({
+      body: JSON.stringify({
+        ffl_type: 'nfa', license: dealer.license, acceptance_confirmed: true,
+      }),
+    }),
+  );
+});
+
+it('keeps the map open when the server rejects a stale NFA dealer', async () => {
+  const { selectDealer, dealerName } = await searchForDealer(
+    async () => getSettings(false),
+    { nfaCart: true, nfa: { accepts_transfers: true, sot_on_file: false, notes: null } },
+  );
+
+  expect(screen.getByRole('button', { name: 'SOT' })).toHaveTextContent('SOT');
+  expect(screen.queryByRole('button', { name: 'SOT on file' })).not.toBeInTheDocument();
+  (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 422 });
+  fireEvent.click(dealerName);
+  fireEvent.click(screen.getAllByRole('button', { name: 'SELECT' })[0]);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Search again or choose another dealer');
+  expect(selectDealer).not.toHaveBeenCalled();
+});
+
+it('shows both badges and puts the fee note inside the opened dealer details', async () => {
+  const { dealerName, selectDealer } = await searchForDealer(
+    async () => getSettings(false),
+    {
+      nfaCart: true,
+      nfa: { accepts_transfers: true, sot_on_file: true, notes: null },
+      fees: [{ name: 'NFA transfer fee', amount: '$50 per item' }],
+    },
+  );
+
+  expect(screen.getByRole('button', { name: 'SOT' })).toHaveTextContent('SOT');
+  const documentBadge = screen.getByRole('button', { name: 'SOT on file' });
+  expect(documentBadge).toHaveClass('bg-primary');
+  expect(documentBadge.querySelector('svg')).toBeInTheDocument();
+  fireEvent.click(documentBadge);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('covering the current tax period');
+  expect(screen.queryByRole('button', { name: 'SELECT' })).not.toBeInTheDocument();
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+  expect(screen.getByText('NFA transfer fee: $50 per item')).toBeInTheDocument();
+  expect(screen.queryByText(/Reported fees may be outdated/)).not.toBeInTheDocument();
+  fireEvent.click(dealerName);
+  expect(screen.getAllByText(/Reported fees may be outdated/)).toHaveLength(2);
+  expect(screen.queryByText(/Only select them if/)).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Report an issue' })).toHaveAttribute(
+    'href', 'https://www.automaticffl.com/contact/',
+  );
+  fireEvent.click(screen.getAllByRole('button', { name: 'SELECT' })[0]);
+  await waitFor(() =>
+    expect(selectDealer).toHaveBeenCalledWith(expect.objectContaining({
+      fflType: 'nfa',
+      nfaAcceptanceConfirmed: false,
+    })),
+  );
+});

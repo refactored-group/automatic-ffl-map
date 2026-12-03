@@ -33,6 +33,7 @@ const App = () => {
       showLocator={true}
       storeHash={storeHash}
       googleMapsApiKey={googleMapsApiKey}
+      nfaCart={urlParams.get('ffl_type') === 'nfa'}
       handleCancel={platform === 'BigCommerce' ? null : handleCancel}
       selectDealer={selectDealer}
     />
