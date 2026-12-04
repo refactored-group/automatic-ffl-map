@@ -102,6 +102,53 @@ html, body {
     vertical-align: middle;
   }
 
+.dealer-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 4px;
+}
+
+.dealer-tags:empty {
+    display: none;
+}
+
+.dealer-tags .tag {
+    margin: 0;
+}
+
+.sot-label {
+    background-color: #f0fdfa;
+    border-color: #0f766e;
+    color: #115e59;
+}
+
+.sot-document {
+    background-color: #f3e8ff;
+    border-color: #8b5cf6;
+    color: #6d28d9;
+}
+
+.dealer-tags button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.dealer-badge-tooltip {
+    position: fixed;
+    z-index: 1000;
+    width: max-content;
+    max-width: min(15rem, calc(100vw - 16px));
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #253043;
+    color: white;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px #0002;
+}
+
 #searchTextBox {
     @media (max-width: 299px) {
         width: 50%;

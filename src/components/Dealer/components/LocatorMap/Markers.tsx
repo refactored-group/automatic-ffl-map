@@ -101,7 +101,7 @@ const Markers = ({ dealers, prevDealersRef, state, setState, selectDealer, setAc
                     <strong className="text-black">Phone:</strong> <a href={`tel:${state.activeDealerPhone}`} className="text-blue-500 mt-1 focus:outline-none focus:ring-0">{state.activeDealerPhoneFormatted}</a>
                 </p>
               </div>
-                <NfaBadges nfa={nfa} />
+                <div className="dealer-tags"><NfaBadges nfa={nfa} /></div>
                 {nfa && <Fees fees={state.activeDealer.fees} showNfaFeeNote />}
                 <NfaTransferNotice nfa={nfa} nfaCart={nfaCart} />
                 <div className='min-h-12 flex items-center justify-center mt-1'>

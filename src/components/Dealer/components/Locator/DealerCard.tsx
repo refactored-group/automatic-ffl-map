@@ -42,7 +42,7 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
           <a href={`tel:${dealer.phone_number}`} className="text-blue-500 mt-1">{formattedDealerPhoneNumber}</a>
           <Fees fees={dealer.fees} showNfaFeeNote={isActive && Boolean(dealer.nfa)} />
           <Schedules schedules={dealer.schedules} />
-          <div className='mt-1'>
+          <div className={dealer.nfa ? 'dealer-tags' : 'mt-1'}>
             {dealer.preferred &&
               <span className="tag preferred">Preferred Dealer</span>
             }
@@ -67,8 +67,8 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
                 </svg>
               </span>
             }
+            <NfaBadges nfa={dealer.nfa} />
           </div>
-          <NfaBadges nfa={dealer.nfa} />
           {isActive &&
             <>
               <NfaTransferNotice nfa={dealer.nfa} nfaCart={nfaCart} />

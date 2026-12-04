@@ -230,7 +230,7 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
               <Search location={this.state.location} miles={this.state.miles} onChangeLocation={this.onChangeLocation} onHandleKeypress={this.onHandleKeypress} onChangeRadius={this.onChangeRadius} handleSearch={this.handleSearch}/>
               {nfaCart && (
                 <label className="mx-6 flex min-h-[44px] cursor-pointer items-center justify-between gap-3 border-b border-gray-200 pb-2 text-sm font-medium text-gray-700">
-                  <span>Include dealers with unknown NFA status</span>
+                  <span>Include non-SOT dealers</span>
                   <input
                     type="checkbox"
                     role="switch"

@@ -39,7 +39,7 @@ afterEach(() => {
 
 async function searchForDealer(
   loadSettings: (signal?: AbortSignal) => Promise<Response>,
-  options: { nfaCart?: boolean; nfa?: { accepts_transfers: boolean | null; sot_on_file: boolean; notes: string | null }; fees?: { name: string; amount: string }[] } = {},
+  options: { preferred?: boolean; uuid?: string; nfaCart?: boolean; nfa?: { accepts_transfers: boolean | null; sot_on_file: boolean; notes: string | null }; fees?: { name: string; amount: string }[] } = {},
 ) {
   const { nfaCart, ...dealerDetails } = options;
   global.fetch = jest.fn((input: Parameters<typeof fetch>[0], init?: RequestInit) =>
@@ -59,7 +59,7 @@ async function searchForDealer(
   render(<Locator {...{ selectDealer, storeHash: 'store', googleMapsApiKey: 'key', showLocator: true, handleCancel: null, nfaCart }} />);
 
   if (dealerDetails.nfa?.accepts_transfers === null) {
-    fireEvent.click(screen.getByRole('switch', { name: 'Include dealers with unknown NFA status' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Include non-SOT dealers' }));
   }
   fireEvent.change(screen.getByPlaceholderText('zip code, city, or FFL'), { target: { value: '80001' } });
   fireEvent.click(screen.getByRole('button', { name: 'search' }));
@@ -185,7 +185,7 @@ it('refreshes the last submitted NFA search and discards results from an older f
     : Promise.resolve(getSettings(false)));
   render(<Locator selectDealer={jest.fn()} storeHash="store" googleMapsApiKey="key" showLocator handleCancel={null} nfaCart />);
 
-  const control = screen.getByRole('switch', { name: 'Include dealers with unknown NFA status' });
+  const control = screen.getByRole('switch', { name: 'Include non-SOT dealers' });
   expect(control).not.toBeChecked();
   const location = screen.getByPlaceholderText('zip code, city, or FFL');
   fireEvent.change(location, { target: { value: '80001' } });
@@ -230,6 +230,29 @@ it('keeps the map open when the server rejects a stale NFA dealer', async () => 
   expect(selectDealer).not.toHaveBeenCalled();
 });
 
+it.each([true, false])('groups SOT and certificate badges while respecting merchant preference %s', async preferred => {
+  const { dealerName } = await searchForDealer(async () => getSettings(false), {
+    preferred,
+    uuid: 'ffl-document',
+    nfaCart: true,
+    nfa: { accepts_transfers: true, sot_on_file: true, notes: null },
+  });
+  const card = dealerName.closest('.dealer-card')!;
+  const row = card.querySelector('.dealer-tags')!;
+  const sot = screen.getByRole('button', { name: 'SOT' });
+  const document = screen.getByRole('button', { name: 'SOT on file' });
+  expect(row).toContainElement(sot);
+  expect(row).toContainElement(document);
+  expect(row).toContainElement(screen.getByRole('img', { name: 'FFL certificate on file' }));
+  expect(Boolean(row.querySelector('.preferred'))).toBe(preferred);
+
+  fireEvent.click(sot);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Listed for NFA transfers');
+  expect(card).not.toContainElement(screen.getByRole('tooltip'));
+  fireEvent.pointerDown(dealerName);
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+});
+
 it('shows both badges and puts the fee note inside the opened dealer details', async () => {
   const { dealerName, selectDealer } = await searchForDealer(
     async () => getSettings(false),
@@ -242,7 +265,7 @@ it('shows both badges and puts the fee note inside the opened dealer details', a
 
   expect(screen.getByRole('button', { name: 'SOT' })).toHaveTextContent('SOT');
   const documentBadge = screen.getByRole('button', { name: 'SOT on file' });
-  expect(documentBadge).toHaveClass('bg-primary');
+  expect(documentBadge).toHaveClass('tag', 'cert-on-file', 'sot-document');
   expect(documentBadge.querySelector('svg')).toBeInTheDocument();
   fireEvent.click(documentBadge);
   expect(screen.getByRole('tooltip')).toHaveTextContent('covering the current tax period');
