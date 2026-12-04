@@ -58,6 +58,7 @@ export interface DealerListProps {
   selectDealer: (dealer: any) => void;
   appendFflToCompanyName?: boolean;
   nfaCart?: boolean;
+  includeUnknownNfa?: boolean;
   searchFailed?: boolean;
 }
 

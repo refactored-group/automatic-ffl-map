@@ -2,9 +2,11 @@ import React from 'react';
 import DealerCard from './DealerCard';
 import { DealerListProps } from './types';
 
-const DealerList: React.FC<DealerListProps> = ({ dealersRef, dealers, loading, searched, currentLocation, activeDealer, handleActiveDealer, selectDealer, appendFflToCompanyName, nfaCart, searchFailed }) => {
+const DealerList: React.FC<DealerListProps> = ({ dealersRef, dealers, loading, searched, currentLocation, activeDealer, handleActiveDealer, selectDealer, appendFflToCompanyName, nfaCart, includeUnknownNfa, searchFailed }) => {
   const emptyMessage = nfaCart
-    ? 'No dealers found nearby. Try a larger search area or contact the store.'
+    ? includeUnknownNfa
+      ? 'No dealers found nearby. Try a larger search area or contact the store.'
+      : 'No SOT-labeled dealers found in this search area.'
     : `No dealers found for "${currentLocation}"`;
 
   return (

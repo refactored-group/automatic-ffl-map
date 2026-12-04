@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import Locator from './Locator';
 
 jest.mock('@vis.gl/react-google-maps', () => ({
@@ -43,7 +44,13 @@ async function searchForDealer(
   const { nfaCart, ...dealerDetails } = options;
   global.fetch = jest.fn((input: Parameters<typeof fetch>[0], init?: RequestInit) =>
     String(input).includes('/dealers?')
-      ? Promise.resolve({ ok: true, json: async () => ({ dealers: [{ ...dealer, ...dealerDetails }] }) } as Response)
+      ? Promise.resolve({
+        ok: true,
+        json: async () => ({
+          dealers: dealerDetails.nfa?.accepts_transfers === null &&
+            !String(input).includes('include_unknown_nfa=true') ? [] : [{ ...dealer, ...dealerDetails }],
+        }),
+      } as Response)
       : String(input).endsWith('/select')
         ? Promise.resolve({ ok: true, json: async () => ({ success: true }) } as Response)
         : loadSettings(init?.signal ?? undefined),
@@ -51,6 +58,9 @@ async function searchForDealer(
   const selectDealer = jest.fn();
   render(<Locator {...{ selectDealer, storeHash: 'store', googleMapsApiKey: 'key', showLocator: true, handleCancel: null, nfaCart }} />);
 
+  if (dealerDetails.nfa?.accepts_transfers === null) {
+    fireEvent.click(screen.getByRole('switch', { name: 'Include dealers with unknown NFA status' }));
+  }
   fireEvent.change(screen.getByPlaceholderText('zip code, city, or FFL'), { target: { value: '80001' } });
   fireEvent.click(screen.getByRole('button', { name: 'search' }));
   return { selectDealer, dealerName: await screen.findByText('Example Dealer') };
@@ -157,6 +167,52 @@ it('offers the same unknown-dealer confirmation on the card and marker without a
       }),
     }),
   );
+});
+
+it('refreshes the last submitted NFA search and discards results from an older filter mode', async () => {
+  const unknown = { ...dealer, nfa: { accepts_transfers: null, sot_on_file: false, notes: null } };
+  const answer = (dealers: object[]) => ({ ok: true, json: async () => ({ dealers }) }) as Response;
+  let finishOldSearch!: (response: Response) => void;
+  const oldSearch = new Promise<Response>(resolve => { finishOldSearch = resolve; });
+  const results = jest.fn()
+    .mockResolvedValueOnce(answer([]))
+    .mockReturnValueOnce(oldSearch)
+    .mockResolvedValueOnce(answer([]))
+    .mockResolvedValueOnce(answer([unknown]))
+    .mockResolvedValueOnce(answer([]));
+  global.fetch = jest.fn(input => String(input).includes('/dealers?')
+    ? results(String(input))
+    : Promise.resolve(getSettings(false)));
+  render(<Locator selectDealer={jest.fn()} storeHash="store" googleMapsApiKey="key" showLocator handleCancel={null} nfaCart />);
+
+  const control = screen.getByRole('switch', { name: 'Include dealers with unknown NFA status' });
+  expect(control).not.toBeChecked();
+  const location = screen.getByPlaceholderText('zip code, city, or FFL');
+  fireEvent.change(location, { target: { value: '80001' } });
+  fireEvent.click(screen.getByRole('button', { name: 'search' }));
+  const emptyMessage = 'No SOT-labeled dealers found in this search area.';
+  expect(await screen.findByText(emptyMessage)).toBeInTheDocument();
+  expect(results.mock.calls[0][0]).not.toContain('include_unknown_nfa');
+
+  fireEvent.change(location, { target: { value: '80002' } });
+  act(() => {
+    control.focus();
+    userEvent.keyboard(' ');
+  });
+  expect(control).toBeChecked();
+  expect(results.mock.calls[1][0]).toContain('location=80001');
+  expect(results.mock.calls[1][0]).toContain('include_unknown_nfa=true');
+  fireEvent.click(control);
+  expect(await screen.findByText(emptyMessage)).toBeInTheDocument();
+  await act(async () => { finishOldSearch(answer([unknown])); });
+  expect(screen.queryByText(dealer.business_name)).not.toBeInTheDocument();
+
+  fireEvent.click(control);
+  fireEvent.click(await screen.findByText(dealer.business_name));
+  expect(screen.getAllByText(/Only select them if/)).toHaveLength(2);
+  fireEvent.click(control);
+  expect(await screen.findByText(emptyMessage)).toBeInTheDocument();
+  expect(screen.queryByText(/Only select them if/)).not.toBeInTheDocument();
 });
 
 it('keeps the map open when the server rejects a stale NFA dealer', async () => {
