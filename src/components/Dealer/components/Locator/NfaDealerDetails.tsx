@@ -110,12 +110,8 @@ export function NfaBadges({ nfa }: { nfa?: NfaDetails }) {
           explanation="We have an SOT document on file for this dealer covering the current tax period. This does not guarantee acceptance of your transfer."
           className="cert-on-file sot-document"
         >
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <g transform="rotate(-38 12 12)">
-              <path d="M4.5 8.5H21v7H4.5c-1.6 0-1.6-7 0-7Z" />
-              <ellipse cx="21" cy="12" rx="2" ry="3.5" />
-              <path d="M3.5 10H1v4h2.5M7 9.5v5M10 10.5h4m-2 3h4" />
-            </g>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path transform="rotate(-30 8 8)" d="M1 7h2.75V5.5h9.75c1 0 1.5 1.25 1.5 2.5s-.5 2.5-1.5 2.5H3.75V9H1z M12 5.5c.75 1.5.75 3.5 0 5" />
           </svg>
         </Indicator>
       )}
