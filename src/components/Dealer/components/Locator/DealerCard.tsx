@@ -5,7 +5,7 @@ import Schedules from './Schedules';
 import './assets/styles.scss';
 import { DealerCardProps } from './types';
 import { handleSelect } from '../LocatorMap/utils';
-import { NfaBadges, NfaTransferNotice } from './NfaDealerDetails';
+import { NfaBadge, NfaTransferNotice } from './NfaDealerDetails';
 
 export default function DealerCard(props: DealerCardProps): JSX.Element {
   const { dealer, index, handleActiveDealer, setActiveDealer, selectDealer, appendFflToCompanyName, nfaCart } = props;
@@ -67,7 +67,7 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
                 </svg>
               </span>
             }
-            <NfaBadges nfa={dealer.nfa} />
+            <NfaBadge nfa={dealer.nfa} />
           </div>
           {isActive &&
             <>

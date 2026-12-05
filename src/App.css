@@ -124,12 +124,6 @@ html, body {
     color: #115e59;
 }
 
-.sot-document {
-    background-color: #f3e8ff;
-    border-color: #8b5cf6;
-    color: #6d28d9;
-}
-
 .dealer-tags button:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;

@@ -3,7 +3,7 @@ import { useMap, InfoWindow, Marker } from '@vis.gl/react-google-maps';
 import { MarkersProps, DealerProps } from './types';
 import { handleSelect, onMarkerClick } from './utils';
 import { mapConfigs } from './constants';
-import { NfaBadges, NfaTransferNotice } from '../Locator/NfaDealerDetails';
+import { NfaBadge, NfaTransferNotice } from '../Locator/NfaDealerDetails';
 import Fees from '../Locator/Fees';
 
 const createSvgMarker = (dealer: DealerProps) => {
@@ -101,7 +101,7 @@ const Markers = ({ dealers, prevDealersRef, state, setState, selectDealer, setAc
                     <strong className="text-black">Phone:</strong> <a href={`tel:${state.activeDealerPhone}`} className="text-blue-500 mt-1 focus:outline-none focus:ring-0">{state.activeDealerPhoneFormatted}</a>
                 </p>
               </div>
-                <div className="dealer-tags"><NfaBadges nfa={nfa} /></div>
+                <div className="dealer-tags"><NfaBadge nfa={nfa} /></div>
                 {nfa && <Fees fees={state.activeDealer.fees} showNfaFeeNote />}
                 <NfaTransferNotice nfa={nfa} nfaCart={nfaCart} />
                 <div className='min-h-12 flex items-center justify-center mt-1'>

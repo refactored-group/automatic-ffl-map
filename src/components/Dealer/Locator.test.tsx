@@ -221,7 +221,7 @@ it('keeps the map open when the server rejects a stale NFA dealer', async () => 
     { nfaCart: true, nfa: { accepts_transfers: true, sot_on_file: false, notes: null } },
   );
 
-  expect(screen.getByRole('button', { name: 'SOT' })).toHaveTextContent('SOT');
+  expect(screen.getByRole('button', { name: 'SOT', exact: true })).toHaveClass('tag', 'sot-label');
   expect(screen.queryByRole('button', { name: 'SOT on file' })).not.toBeInTheDocument();
   (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 422 });
   fireEvent.click(dealerName);
@@ -230,7 +230,7 @@ it('keeps the map open when the server rejects a stale NFA dealer', async () => 
   expect(selectDealer).not.toHaveBeenCalled();
 });
 
-it.each([true, false])('groups SOT and certificate badges while respecting merchant preference %s', async preferred => {
+it.each([true, false])('groups the SOT on file badge with other tags while respecting merchant preference %s', async preferred => {
   const { dealerName } = await searchForDealer(async () => getSettings(false), {
     preferred,
     uuid: 'ffl-document',
@@ -239,21 +239,19 @@ it.each([true, false])('groups SOT and certificate badges while respecting merch
   });
   const card = dealerName.closest('.dealer-card')!;
   const row = card.querySelector('.dealer-tags')!;
-  const sot = screen.getByRole('button', { name: 'SOT' });
-  const document = screen.getByRole('button', { name: 'SOT on file' });
-  expect(row).toContainElement(sot);
-  expect(row).toContainElement(document);
+  const documentBadge = screen.getByRole('button', { name: 'SOT on file' });
+  expect(row).toContainElement(documentBadge);
   expect(row).toContainElement(screen.getByRole('img', { name: 'FFL certificate on file' }));
   expect(Boolean(row.querySelector('.preferred'))).toBe(preferred);
 
-  fireEvent.click(sot);
-  expect(screen.getByRole('tooltip')).toHaveTextContent('Listed for NFA transfers');
+  fireEvent.click(documentBadge);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('covering the current tax period');
   expect(card).not.toContainElement(screen.getByRole('tooltip'));
   fireEvent.pointerDown(dealerName);
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });
 
-it('shows both badges and puts the fee note inside the opened dealer details', async () => {
+it('shows only the SOT on file badge and puts the fee note inside the opened dealer details', async () => {
   const { dealerName, selectDealer } = await searchForDealer(
     async () => getSettings(false),
     {
@@ -263,10 +261,11 @@ it('shows both badges and puts the fee note inside the opened dealer details', a
     },
   );
 
-  expect(screen.getByRole('button', { name: 'SOT' })).toHaveTextContent('SOT');
+  expect(screen.queryByRole('button', { name: 'SOT', exact: true })).not.toBeInTheDocument();
   const documentBadge = screen.getByRole('button', { name: 'SOT on file' });
-  expect(documentBadge).toHaveClass('tag', 'cert-on-file', 'sot-document');
-  expect(documentBadge.querySelector('svg')).toBeInTheDocument();
+  expect(documentBadge).toHaveClass('tag', 'sot-label');
+  expect(documentBadge).toHaveTextContent(/^SOT on file$/);
+  expect(documentBadge.querySelector('svg')).not.toBeInTheDocument();
   fireEvent.click(documentBadge);
   expect(screen.getByRole('tooltip')).toHaveTextContent('covering the current tax period');
   expect(screen.queryByRole('button', { name: 'SELECT' })).not.toBeInTheDocument();
@@ -276,6 +275,8 @@ it('shows both badges and puts the fee note inside the opened dealer details', a
   expect(screen.getByText('NFA transfer fee: $50 per item')).toBeInTheDocument();
   expect(screen.queryByText(/Reported fees may be outdated/)).not.toBeInTheDocument();
   fireEvent.click(dealerName);
+  expect(screen.getAllByRole('button', { name: 'SOT on file' })).toHaveLength(2);
+  expect(screen.queryByRole('button', { name: 'SOT', exact: true })).not.toBeInTheDocument();
   expect(screen.getAllByText(/Reported fees may be outdated/)).toHaveLength(2);
   expect(screen.queryByText(/Only select them if/)).not.toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Report an issue' })).toHaveAttribute(

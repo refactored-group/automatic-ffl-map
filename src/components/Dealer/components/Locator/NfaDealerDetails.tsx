@@ -1,15 +1,13 @@
-import { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { NfaDealerDetails as NfaDetails } from './types';
 
 interface IndicatorProps {
   label: string;
   explanation: string;
-  children: ReactNode;
-  className: string;
 }
 
-function Indicator({ label, explanation, children, className }: IndicatorProps) {
+function Indicator({ label, explanation }: IndicatorProps) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLSpanElement>(null);
   const tooltip = useRef<HTMLSpanElement>(null);
@@ -69,16 +67,15 @@ function Indicator({ label, explanation, children, className }: IndicatorProps) 
     >
       <button
         type="button"
-        aria-label={label}
         aria-describedby={descriptionId}
-        className={`tag ${className}`}
+        className="tag sot-label"
         onFocus={event => {
           if (event.currentTarget.matches(':focus-visible')) setOpen(true);
         }}
         onBlur={() => setOpen(false)}
         onClick={() => setOpen(previous => !previous)}
       >
-        {children}
+        {label}
       </button>
       {createPortal(
         <span ref={tooltip} id={descriptionId} role="tooltip" hidden={!open} className="dealer-badge-tooltip">
@@ -90,32 +87,23 @@ function Indicator({ label, explanation, children, className }: IndicatorProps) 
   );
 }
 
-export function NfaBadges({ nfa }: { nfa?: NfaDetails }) {
+export function NfaBadge({ nfa }: { nfa?: NfaDetails }) {
   if (!nfa?.accepts_transfers && !nfa?.sot_on_file) return null;
 
+  if (nfa.sot_on_file) {
+    return (
+      <Indicator
+        label="SOT on file"
+        explanation="We have an SOT document on file for this dealer covering the current tax period. This does not guarantee acceptance of your transfer."
+      />
+    );
+  }
+
   return (
-    <>
-      {nfa.accepts_transfers && (
-        <Indicator
-          label="SOT"
-          explanation="Listed for NFA transfers. Confirm availability and fees with the dealer."
-          className="sot-label"
-        >
-          SOT
-        </Indicator>
-      )}
-      {nfa.sot_on_file && (
-        <Indicator
-          label="SOT on file"
-          explanation="We have an SOT document on file for this dealer covering the current tax period. This does not guarantee acceptance of your transfer."
-          className="cert-on-file sot-document"
-        >
-          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-            <path transform="rotate(-30 8 8)" d="M1 7h2.75V5.5h9.75c1 0 1.5 1.25 1.5 2.5s-.5 2.5-1.5 2.5H3.75V9H1z M12 5.5c.75 1.5.75 3.5 0 5" />
-          </svg>
-        </Indicator>
-      )}
-    </>
+    <Indicator
+      label="SOT"
+      explanation="Listed for NFA transfers. Confirm availability and fees with the dealer."
+    />
   );
 }
 
