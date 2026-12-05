@@ -221,7 +221,9 @@ it('keeps the map open when the server rejects a stale NFA dealer', async () => 
     { nfaCart: true, nfa: { accepts_transfers: true, sot_on_file: false, notes: null } },
   );
 
-  expect(screen.getByRole('button', { name: 'SOT', exact: true })).toHaveClass('tag', 'sot-label');
+  const sotBadge = screen.getByRole('button', { name: 'SOT', exact: true });
+  expect(sotBadge).toHaveClass('tag', 'sot-label');
+  expect(sotBadge).toHaveAccessibleDescription('This dealer is listed as accepting NFA transfers.');
   expect(screen.queryByRole('button', { name: 'SOT on file' })).not.toBeInTheDocument();
   (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 422 });
   fireEvent.click(dealerName);
@@ -245,7 +247,9 @@ it.each([true, false])('groups the SOT on file badge with other tags while respe
   expect(Boolean(row.querySelector('.preferred'))).toBe(preferred);
 
   fireEvent.click(documentBadge);
-  expect(screen.getByRole('tooltip')).toHaveTextContent('covering the current tax period');
+  expect(screen.getByRole('tooltip')).toHaveTextContent(
+    'Automatic FFL has a current SOT document on file for this dealer.',
+  );
   expect(card).not.toContainElement(screen.getByRole('tooltip'));
   fireEvent.pointerDown(dealerName);
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
@@ -267,7 +271,9 @@ it('shows only the SOT on file badge and puts the fee note inside the opened dea
   expect(documentBadge).toHaveTextContent(/^SOT on file$/);
   expect(documentBadge.querySelector('svg')).not.toBeInTheDocument();
   fireEvent.click(documentBadge);
-  expect(screen.getByRole('tooltip')).toHaveTextContent('covering the current tax period');
+  expect(documentBadge).toHaveAccessibleDescription(
+    'Automatic FFL has a current SOT document on file for this dealer.',
+  );
   expect(screen.queryByRole('button', { name: 'SELECT' })).not.toBeInTheDocument();
   fireEvent.keyDown(document, { key: 'Escape' });
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();

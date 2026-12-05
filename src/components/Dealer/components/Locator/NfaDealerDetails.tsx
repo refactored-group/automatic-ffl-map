@@ -94,7 +94,7 @@ export function NfaBadge({ nfa }: { nfa?: NfaDetails }) {
     return (
       <Indicator
         label="SOT on file"
-        explanation="We have an SOT document on file for this dealer covering the current tax period. This does not guarantee acceptance of your transfer."
+        explanation="Automatic FFL has a current SOT document on file for this dealer."
       />
     );
   }
@@ -102,7 +102,7 @@ export function NfaBadge({ nfa }: { nfa?: NfaDetails }) {
   return (
     <Indicator
       label="SOT"
-      explanation="Listed for NFA transfers. Confirm availability and fees with the dealer."
+      explanation="This dealer is listed as accepting NFA transfers."
     />
   );
 }
