@@ -12,8 +12,19 @@ steps:
       - '-m'
       - 'rsync'
       - '-r'
+      - '-x'
+      - '^index[.]html$'
       - 'build/'
       - '${_WWW_BUCKET}/'
+  # Publish the entry point after its assets and revalidate it on each visit.
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    args:
+      - 'gsutil'
+      - '-h'
+      - 'Cache-Control:no-cache,max-age=0,must-revalidate'
+      - 'cp'
+      - 'build/index.html'
+      - '${_WWW_BUCKET}/index.html'
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     args:
       - 'gcloud'
