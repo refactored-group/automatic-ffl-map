@@ -5,6 +5,7 @@ import Schedules from './Schedules';
 import './assets/styles.scss';
 import { DealerCardProps } from './types';
 import { handleSelect } from '../LocatorMap/utils';
+import { FflCertificateBadge } from './DealerBadge';
 import { NfaBadge, NfaTransferNotice } from './NfaDealerDetails';
 
 export default function DealerCard(props: DealerCardProps): JSX.Element {
@@ -58,15 +59,7 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
             {dealer.labels.some(label => label === "residential") &&
               <span className="tag residential">Residential Address</span>
             }
-            {dealer.uuid &&
-              <span className="tag cert-on-file" role="img" aria-label="FFL certificate on file" title="FFL certificate on file">
-                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <path d="M9 15l2 2 4-4"></path>
-                </svg>
-              </span>
-            }
+            {dealer.uuid && <FflCertificateBadge />}
             <NfaBadge nfa={dealer.nfa} />
           </div>
           {isActive &&

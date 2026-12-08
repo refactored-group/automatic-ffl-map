@@ -243,8 +243,10 @@ it.each([true, false])('groups the SOT on file badge with other tags while respe
   const card = dealerName.closest('.dealer-card')!;
   const row = card.querySelector('.dealer-tags')!;
   const documentBadge = screen.getByRole('button', { name: 'SOT on file' });
+  const fflBadge = screen.getByRole('button', { name: 'FFL certificate on file' });
   expect(row).toContainElement(documentBadge);
-  expect(row).toContainElement(screen.getByRole('img', { name: 'FFL certificate on file' }));
+  expect(row).toContainElement(fflBadge);
+  expect(fflBadge).toHaveAccessibleDescription('This dealer’s FFL certificate is on file.');
   expect(row).toHaveTextContent('Top Choice');
   expect(row).toHaveTextContent('Residential Address');
   expect(Boolean(row.querySelector('.preferred'))).toBe(preferred);
@@ -260,6 +262,12 @@ it.each([true, false])('groups the SOT on file badge with other tags while respe
   );
   expect(card).not.toContainElement(screen.getByRole('tooltip'));
   fireEvent.pointerDown(dealerName);
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+  fireEvent.click(fflBadge);
+  expect(screen.getByRole('tooltip')).toHaveTextContent('This dealer’s FFL certificate is on file.');
+  expect(screen.queryByRole('button', { name: 'SELECT' })).not.toBeInTheDocument();
+  fireEvent.keyDown(fflBadge, { key: 'Escape' });
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });
 
