@@ -20,9 +20,9 @@ const dealer = {
   schedules: [],
 };
 
-const getSettings = (setting: unknown) => ({
+const getSettings = (setting: unknown, announcement: string | null = null) => ({
   ok: true,
-  json: async () => ({ append_ffl_to_company_name: setting }),
+  json: async () => ({ append_ffl_to_company_name: setting, announcement }),
 }) as Response;
 
 const originalFetch = global.fetch;
@@ -39,7 +39,7 @@ afterEach(() => {
 
 async function searchForDealer(
   loadSettings: (signal?: AbortSignal) => Promise<Response>,
-  options: { preferred?: boolean; uuid?: string; nfaCart?: boolean; nfa?: { accepts_transfers: boolean | null; sot_on_file: boolean; notes: string | null }; fees?: { name: string; amount: string }[] } = {},
+  options: { preferred?: boolean; uuid?: string; labels?: string[]; nfaCart?: boolean; nfa?: { accepts_transfers: boolean | null; sot_on_file: boolean; notes: string | null }; fees?: { name: string; amount: string }[] } = {},
 ) {
   const { nfaCart, ...dealerDetails } = options;
   global.fetch = jest.fn((input: Parameters<typeof fetch>[0], init?: RequestInit) =>
@@ -233,9 +233,10 @@ it('keeps the map open when the server rejects a stale NFA dealer', async () => 
 });
 
 it.each([true, false])('groups the SOT on file badge with other tags while respecting merchant preference %s', async preferred => {
-  const { dealerName } = await searchForDealer(async () => getSettings(false), {
+  const { dealerName } = await searchForDealer(async () => getSettings(false, 'Sandbox map preview'), {
     preferred,
     uuid: 'ffl-document',
+    labels: ['top_choice', 'residential'],
     nfaCart: true,
     nfa: { accepts_transfers: true, sot_on_file: true, notes: null },
   });
@@ -244,7 +245,14 @@ it.each([true, false])('groups the SOT on file badge with other tags while respe
   const documentBadge = screen.getByRole('button', { name: 'SOT on file' });
   expect(row).toContainElement(documentBadge);
   expect(row).toContainElement(screen.getByRole('img', { name: 'FFL certificate on file' }));
+  expect(row).toHaveTextContent('Top Choice');
+  expect(row).toHaveTextContent('Residential Address');
   expect(Boolean(row.querySelector('.preferred'))).toBe(preferred);
+  expect(screen.getByText('Sandbox map preview')).toBeVisible();
+  const logoLink = screen.getByRole('link', { name: /Automatic FFL website/ });
+  expect(logoLink).toHaveAttribute('href', 'https://www.automaticffl.com/');
+  expect(logoLink).toHaveAttribute('target', '_blank');
+  expect(screen.queryByRole('link', { name: 'Report an issue' })).not.toBeInTheDocument();
 
   fireEvent.click(documentBadge);
   expect(screen.getByRole('tooltip')).toHaveTextContent(
@@ -285,9 +293,6 @@ it('shows only the SOT on file badge and puts the fee note inside the opened dea
   expect(screen.queryByRole('button', { name: 'SOT', exact: true })).not.toBeInTheDocument();
   expect(screen.getAllByText(/Reported fees may be outdated/)).toHaveLength(2);
   expect(screen.queryByText(/Only select them if/)).not.toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Report an issue' })).toHaveAttribute(
-    'href', 'https://www.automaticffl.com/contact/',
-  );
   fireEvent.click(screen.getAllByRole('button', { name: 'SELECT' })[0]);
   await waitFor(() =>
     expect(selectDealer).toHaveBeenCalledWith(expect.objectContaining({

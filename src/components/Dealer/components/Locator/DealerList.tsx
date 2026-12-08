@@ -35,16 +35,6 @@ const DealerList: React.FC<DealerListProps> = ({ dealersRef, dealers, loading, s
           </h4>
         </div>
       )}
-      <div className="mx-6 my-4 text-center">
-        <a
-          href="https://www.automaticffl.com/contact/"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-block rounded border border-gray-300 bg-white px-3 py-2 text-sm text-primary"
-        >
-          Report an issue
-        </a>
-      </div>
       {loading && (
         <div className="flex justify-center items-center">
           <img src="icons/loading.svg" alt="loading" className="w-10 h-10" />
