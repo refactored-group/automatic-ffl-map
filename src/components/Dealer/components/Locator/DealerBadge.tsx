@@ -17,7 +17,7 @@ export function DealerBadge({ label, explanation, className, children }: DealerB
   useLayoutEffect(() => {
     if (!open || !root.current || !tooltip.current) return;
 
-    // Cards and Google Maps info windows both clip overflowing children.
+    // Dealer cards clip overflowing children.
     const anchor = root.current.getBoundingClientRect();
     const bubble = tooltip.current;
     const bounds = bubble.getBoundingClientRect();

@@ -271,7 +271,7 @@ it.each([true, false])('groups the SOT on file badge with other tags while respe
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 });
 
-it('shows only the SOT on file badge and puts the fee note inside the opened dealer details', async () => {
+it('keeps the SOT on file badge in the list and shows the fee note in both opened details', async () => {
   const { dealerName, selectDealer } = await searchForDealer(
     async () => getSettings(false),
     {
@@ -297,7 +297,7 @@ it('shows only the SOT on file badge and puts the fee note inside the opened dea
   expect(screen.getByText('NFA transfer fee: $50 per item')).toBeInTheDocument();
   expect(screen.queryByText(/Reported fees may be outdated/)).not.toBeInTheDocument();
   fireEvent.click(dealerName);
-  expect(screen.getAllByRole('button', { name: 'SOT on file' })).toHaveLength(2);
+  expect(screen.getAllByRole('button', { name: 'SOT on file' })).toHaveLength(1);
   expect(screen.queryByRole('button', { name: 'SOT', exact: true })).not.toBeInTheDocument();
   expect(screen.getAllByText(/Reported fees may be outdated/)).toHaveLength(2);
   expect(screen.queryByText(/Only select them if/)).not.toBeInTheDocument();
