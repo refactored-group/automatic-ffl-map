@@ -88,11 +88,22 @@ it.each(['Initial announcement', ''])('uses the launch announcement while the se
   expect(screen.getAllByRole('button', { name: 'SELECT' })[0]).toBeEnabled();
 });
 
+it('opens the NFA map without a settings message flashing below the search field', async () => {
+  let resolveSettings!: (settings: Response) => void;
+  global.fetch = jest.fn(() => new Promise<Response>(resolve => { resolveSettings = resolve; }));
+  render(<Locator storeHash="store" googleMapsApiKey="key" showLocator nfaCart handleCancel={null} selectDealer={jest.fn()} />);
+
+  expect(screen.getByRole('button', { name: 'search' })).toBeVisible();
+  expect(screen.queryByText('Loading dealer settings…')).not.toBeInTheDocument();
+  await act(async () => { resolveSettings(getSettings(false)); });
+});
+
 it('allows searching but blocks selection until the append setting loads', async () => {
   let resolveSettings!: (settings: Response) => void;
   const pendingSettings = new Promise<Response>((resolve) => { resolveSettings = resolve; });
   const { selectDealer, buttons } = await showDealer(() => pendingSettings);
 
+  expect(screen.getByText('Loading dealer settings…')).toBeVisible();
   expect(buttons).toHaveLength(2);
   buttons.forEach((button) => {
     expect(button).toBeDisabled();
@@ -101,6 +112,7 @@ it('allows searching but blocks selection until the append setting loads', async
   expect(selectDealer).not.toHaveBeenCalled();
 
   await act(async () => { resolveSettings(getSettings(true)); });
+  expect(screen.queryByText('Loading dealer settings…')).not.toBeInTheDocument();
   buttons.forEach((button) => fireEvent.click(button));
   expect(selectDealer).toHaveBeenCalledTimes(2);
   expect(selectDealer).toHaveBeenCalledWith(expect.objectContaining({

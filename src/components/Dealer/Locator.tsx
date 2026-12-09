@@ -251,7 +251,7 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
                   Dealer settings could not load.{' '}
                   <button type="button" className="underline" onClick={this.loadSettings}>Retry</button>
                 </div>
-              ) : this.state.appendFflToCompanyName === undefined && (
+              ) : this.state.dealers.length > 0 && this.state.appendFflToCompanyName === undefined && (
                 <p role="status" className="px-4 pb-2 text-sm">Loading dealer settings…</p>
               )}
               {this.state.nfaSelectionFailed && (
