@@ -251,7 +251,9 @@ it('keeps the map open when the server rejects a stale NFA dealer', async () => 
 
   const sotBadge = screen.getByRole('button', { name: 'SOT', exact: true });
   expect(sotBadge).toHaveClass('tag', 'sot-label');
-  expect(sotBadge).toHaveAccessibleDescription('This dealer is listed as accepting NFA transfers.');
+  expect(sotBadge).toHaveAccessibleDescription(
+    'This dealer is listed as accepting transfers of NFA items, such as silencers.',
+  );
   expect(screen.queryByRole('button', { name: 'SOT on file' })).not.toBeInTheDocument();
   (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 422 });
   fireEvent.click(dealerName);
@@ -333,7 +335,7 @@ it.each([true, false])('groups the SOT on file badge with other tags while respe
 
   fireEvent.click(documentBadge);
   expect(screen.getByRole('tooltip')).toHaveTextContent(
-    'Automatic FFL has a current SOT document on file for this dealer.',
+    'This dealer’s SOT document is on file.',
   );
   expect(card).not.toContainElement(screen.getByRole('tooltip'));
   fireEvent.pointerDown(dealerName);
@@ -363,7 +365,7 @@ it('keeps the SOT on file badge in the list and shows the fee note in both opene
   expect(documentBadge.querySelector('svg')).not.toBeInTheDocument();
   fireEvent.click(documentBadge);
   expect(documentBadge).toHaveAccessibleDescription(
-    'Automatic FFL has a current SOT document on file for this dealer.',
+    'This dealer’s SOT document is on file.',
   );
   expect(screen.queryByRole('button', { name: 'SELECT' })).not.toBeInTheDocument();
   fireEvent.keyDown(document, { key: 'Escape' });

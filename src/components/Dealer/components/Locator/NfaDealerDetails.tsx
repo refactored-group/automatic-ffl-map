@@ -9,7 +9,7 @@ export function NfaBadge({ nfa }: { nfa?: NfaDetails }) {
       <DealerBadge
         className="sot-label"
         label="SOT on file"
-        explanation="Automatic FFL has a current SOT document on file for this dealer."
+        explanation="This dealer’s SOT document is on file."
       />
     );
   }
@@ -18,7 +18,7 @@ export function NfaBadge({ nfa }: { nfa?: NfaDetails }) {
     <DealerBadge
       className="sot-label"
       label="SOT"
-      explanation="This dealer is listed as accepting NFA transfers."
+      explanation="This dealer is listed as accepting transfers of NFA items, such as silencers."
     />
   );
 }
