@@ -124,8 +124,7 @@ html, body {
     color: #115e59;
 }
 
-.dealer-tags button:focus-visible,
-.cert-on-file:focus-visible {
+button.tag:focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;
 }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Locator from './Locator';
 
@@ -246,6 +246,53 @@ it('keeps the map open when the server rejects a stale NFA dealer', async () => 
   fireEvent.click(screen.getAllByRole('button', { name: 'SELECT' })[0]);
   expect(await screen.findByRole('alert')).toHaveTextContent('Search again or choose another dealer');
   expect(selectDealer).not.toHaveBeenCalled();
+});
+
+describe.each(['ordinary', 'NFA'])('dealer popularity badges for %s carts', cart => {
+  it.each([
+    ['top_choice', 'Top Choice', 'top-choice', 'Top 25% FFL'],
+    ['popular', 'Popular', 'popular', 'Top 50% FFL'],
+    ['recent_activity', 'Recent Activity', 'recent', 'Selected for a transfer in the past 3 months'],
+  ])('explains %s without activating the dealer', async (label, name, style, explanation) => {
+    const nfaCart = cart === 'NFA';
+    const { dealerName, selectDealer } = await searchForDealer(async () => getSettings(false), {
+      labels: [label],
+      nfaCart,
+      nfa: nfaCart ? { accepts_transfers: true, sot_on_file: false, notes: null } : undefined,
+    });
+    const card = dealerName.closest('.dealer-card')!;
+    const badge = screen.getByRole('button', { name });
+    expect(card).toContainElement(badge);
+    expect(badge).toHaveClass('tag', style);
+    expect(badge).toHaveAccessibleDescription(explanation);
+
+    const hover = createEvent.pointerOver(badge);
+    Object.defineProperty(hover, 'pointerType', { value: 'mouse' });
+    fireEvent(badge, hover);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(explanation);
+    fireEvent.keyDown(badge, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+
+    act(() => card.querySelector('a')!.focus());
+    // jsdom does not track input modality for :focus-visible.
+    const matches = badge.matches.bind(badge);
+    const keyboardFocus = jest.spyOn(badge, 'matches').mockImplementation(
+      selector => selector === ':focus-visible' || matches(selector),
+    );
+    act(() => userEvent.tab());
+    keyboardFocus.mockRestore();
+    expect(badge).toHaveFocus();
+    expect(screen.getByRole('tooltip')).toHaveTextContent(explanation);
+    fireEvent.keyDown(badge, { key: 'Escape' });
+
+    fireEvent.click(badge);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(explanation);
+    expect(card).not.toContainElement(screen.getByRole('tooltip'));
+    fireEvent.pointerDown(dealerName);
+    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+    expect(card).not.toHaveClass('active');
+    expect(selectDealer).not.toHaveBeenCalled();
+  });
 });
 
 it.each([true, false])('groups the SOT on file badge with other tags while respecting merchant preference %s', async preferred => {

@@ -5,7 +5,7 @@ import Schedules from './Schedules';
 import './assets/styles.scss';
 import { DealerCardProps } from './types';
 import { handleSelect } from '../LocatorMap/utils';
-import { FflCertificateBadge } from './DealerBadge';
+import { DealerBadge, FflCertificateBadge } from './DealerBadge';
 import { NfaBadge, NfaTransferNotice } from './NfaDealerDetails';
 
 export default function DealerCard(props: DealerCardProps): JSX.Element {
@@ -48,13 +48,17 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
               <span className="tag preferred">Preferred Dealer</span>
             }
             {dealer.labels.some(label => label === "top_choice") &&
-              <span className="tag top-choice">Top Choice</span>
+              <DealerBadge className="top-choice" label="Top Choice" explanation="Top 25% FFL" />
             }
             {dealer.labels.some(label => label === "popular") &&
-              <span className="tag popular">Popular</span>
+              <DealerBadge className="popular" label="Popular" explanation="Top 50% FFL" />
             }
             {dealer.labels.some(label => label === "recent_activity") &&
-              <span className="tag recent">Recent Activity</span>
+              <DealerBadge
+                className="recent"
+                label="Recent Activity"
+                explanation="Selected for a transfer in the past 3 months"
+              />
             }
             {dealer.labels.some(label => label === "residential") &&
               <span className="tag residential">Residential Address</span>
