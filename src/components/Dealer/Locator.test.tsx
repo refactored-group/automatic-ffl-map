@@ -39,9 +39,9 @@ afterEach(() => {
 
 async function searchForDealer(
   loadSettings: (signal?: AbortSignal) => Promise<Response>,
-  options: { preferred?: boolean; uuid?: string; labels?: string[]; nfaCart?: boolean; nfa?: { accepts_transfers: boolean | null; sot_on_file: boolean; notes: string | null }; fees?: { name: string; amount: string }[] } = {},
+  options: { preferred?: boolean; uuid?: string; labels?: string[]; nfaCart?: boolean; initialAnnouncement?: string; nfa?: { accepts_transfers: boolean | null; sot_on_file: boolean; notes: string | null }; fees?: { name: string; amount: string }[] } = {},
 ) {
-  const { nfaCart, ...dealerDetails } = options;
+  const { nfaCart, initialAnnouncement, ...dealerDetails } = options;
   global.fetch = jest.fn((input: Parameters<typeof fetch>[0], init?: RequestInit) =>
     String(input).includes('/dealers?')
       ? Promise.resolve({
@@ -56,7 +56,7 @@ async function searchForDealer(
         : loadSettings(init?.signal ?? undefined),
   );
   const selectDealer = jest.fn();
-  render(<Locator {...{ selectDealer, storeHash: 'store', googleMapsApiKey: 'key', showLocator: true, handleCancel: null, nfaCart }} />);
+  render(<Locator {...{ selectDealer, storeHash: 'store', googleMapsApiKey: 'key', showLocator: true, handleCancel: null, nfaCart, initialAnnouncement }} />);
 
   if (dealerDetails.nfa?.accepts_transfers === null) {
     fireEvent.click(screen.getByRole('switch', { name: 'Include non-SOT dealers' }));
@@ -71,6 +71,22 @@ async function showDealer(loadSettings: (signal?: AbortSignal) => Promise<Respon
   fireEvent.click(dealerName);
   return { selectDealer, buttons: screen.getAllByRole('button', { name: 'SELECT' }) };
 }
+
+it.each(['Initial announcement', ''])('uses the launch announcement while the settings load (%s)', async initialAnnouncement => {
+  let resolveSettings!: (settings: Response) => void;
+  const pendingSettings = new Promise<Response>(resolve => { resolveSettings = resolve; });
+  const { dealerName } = await searchForDealer(() => pendingSettings, { initialAnnouncement });
+  const readBanner = () => screen.queryByText('Initial announcement')?.textContent ?? '';
+
+  expect(readBanner()).toBe(initialAnnouncement);
+  fireEvent.click(dealerName);
+  expect(screen.getAllByRole('button', { name: 'SELECT' })[0]).toBeDisabled();
+
+  await act(async () => { resolveSettings(getSettings(false, 'Late announcement')); });
+  expect(readBanner()).toBe(initialAnnouncement);
+  expect(screen.queryByText('Late announcement')).not.toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'SELECT' })[0]).toBeEnabled();
+});
 
 it('allows searching but blocks selection until the append setting loads', async () => {
   let resolveSettings!: (settings: Response) => void;

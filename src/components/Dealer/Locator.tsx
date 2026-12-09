@@ -14,6 +14,7 @@ interface LocatorProps {
   selectDealer: any;
   googleMapsApiKey: any;
   nfaCart?: boolean;
+  initialAnnouncement?: string;
 }
 
 interface LocatorState {
@@ -21,7 +22,7 @@ interface LocatorState {
   location: any;
   radius: any;
   miles: any;
-  announcement: any;
+  announcement: string;
   includeUnknownNfa: boolean;
 }
 
@@ -215,12 +216,13 @@ export default class Locator extends React.PureComponent<LocatorProps, LocatorSt
   };
 
   render() {
-    const { handleCancel, nfaCart } = this.props;
+    const { handleCancel, nfaCart, initialAnnouncement } = this.props;
+    const announcement = initialAnnouncement ?? this.state.announcement;
     return (
       <div className="flex flex-col h-screen">
-        {this.state.announcement && (
+        {announcement && (
           <div className="bg-secondary text-white text-center text-sm font-semibold py-2.5 px-4">
-            {this.state.announcement}
+            {announcement}
           </div>
         )}
         <div className={`flex flex-1 bg-custom-gray relative overflow-hidden ${this.props.showLocator?'show-locator':''}`}>

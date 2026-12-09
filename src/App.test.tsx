@@ -3,7 +3,9 @@ import { render, screen } from '@testing-library/react';
 import App from './App';
 
 jest.mock('./components/Dealer/Locator', () => (props: any) => (
-  <div data-testid="locator">{`${props.storeHash}:${props.googleMapsApiKey}`}</div>
+  <div data-testid="locator" data-announcement={props.initialAnnouncement}>
+    {`${props.storeHash}:${props.googleMapsApiKey}`}
+  </div>
 ));
 
 const originalGoogleMapsApiKey = process.env.REACT_APP_GOOGLE_MAPS_KEY;
@@ -48,4 +50,14 @@ test('allows Magento iframe loads with the hosted map key', () => {
   render(<App />);
 
   expect(screen.getByTestId('locator')).toHaveTextContent('magento-store:hosted-map-key');
+  expect(screen.getByTestId('locator')).not.toHaveAttribute('data-announcement');
+});
+
+test.each(['Check hours & parking #2 — après 4 p.m.', ''])('reads the BigCommerce announcement fragment (%s)', announcement => {
+  const fragment = new URLSearchParams({ announcement });
+  window.history.pushState({}, '', `/?store_hash=store-1&platform=BigCommerce&maps_api_key=query-key#${fragment}`);
+
+  render(<App />);
+
+  expect(screen.getByTestId('locator')).toHaveAttribute('data-announcement', announcement);
 });
