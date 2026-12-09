@@ -57,7 +57,7 @@ export function DealerBadge({ label, explanation, className, children }: DealerB
   return (
     <span
       ref={root}
-      className="inline-flex align-middle"
+      className="inline-flex"
       onPointerEnter={event => {
         if (event.pointerType === 'mouse') setOpen(true);
       }}

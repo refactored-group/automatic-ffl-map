@@ -276,7 +276,7 @@ describe.each(['ordinary', 'NFA'])('dealer popularity badges for %s carts', cart
     });
     const card = dealerName.closest('.dealer-card')!;
     const badge = screen.getByRole('button', { name });
-    expect(card).toContainElement(badge);
+    expect(card.querySelector('.dealer-tags')).toContainElement(badge);
     expect(badge).toHaveClass('tag', style);
     expect(badge).toHaveAccessibleDescription(explanation);
 

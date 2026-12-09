@@ -49,14 +49,16 @@ html, body {
 }
 
 .tag {
-    display: inline-block;
-    padding: 4px 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 25px;
+    padding: 4px 6px;
     border-radius: 6px;
     font-size: 10px;
     font-weight: 500;
+    line-height: 1.5;
     border: 1px solid transparent;
-    margin-right: 10px;
-    margin-bottom: 6px;
   }
 
   /* Different tag styles */
@@ -94,28 +96,20 @@ html, body {
     background-color: #dcfce7;
     border: 1px solid #22c55e;
     color: #22c55e;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4px 8px;
-    margin-bottom: 0;
-    vertical-align: middle;
+    min-width: 25px;
+    padding-inline: 0;
   }
 
 .dealer-tags {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px 10px;
+    gap: 6px;
     margin-top: 4px;
 }
 
 .dealer-tags:empty {
     display: none;
-}
-
-.dealer-tags .tag {
-    margin: 0;
 }
 
 .sot-label {

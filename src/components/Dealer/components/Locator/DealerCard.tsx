@@ -34,7 +34,7 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
       className={`dealer-card scroll-mt-[120px] snap-center relative bg-white overflow-hidden m-6 border rounded-md transition-all duration-700 cursor-pointer hover:shadow-lg ${isActive?`active shadow-lg`:'shadow-sm'}`}
     >
       <div className={`absolute w-12 px-4 py-1 rounded-br-md mt-0 r-0 font-bold text-center text-lg text-white ${dealer.preferred?'bg-secondary':'bg-primary'}`}>{index + 1}</div>
-      <div className='py-4 pl-16 pr-10'>
+      <div className='py-4 pl-16 pr-8'>
         <div className="locator-modal-dealer-content">
           <div className="flex justify-between items-center">
             <span className="font-semibold">{dealer.business_name}</span>
@@ -43,7 +43,7 @@ export default function DealerCard(props: DealerCardProps): JSX.Element {
           <a href={`tel:${dealer.phone_number}`} className="text-blue-500 mt-1">{formattedDealerPhoneNumber}</a>
           <Fees fees={dealer.fees} showNfaFeeNote={isActive && Boolean(dealer.nfa)} />
           <Schedules schedules={dealer.schedules} />
-          <div className={dealer.nfa ? 'dealer-tags' : 'mt-1'}>
+          <div className="dealer-tags">
             {dealer.preferred &&
               <span className="tag preferred">Preferred Dealer</span>
             }
