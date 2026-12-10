@@ -6,6 +6,7 @@ export interface LocatorMapProps {
   showMap: boolean;
   activeDealer: any;
   appendFflToCompanyName?: boolean;
+  nfaCart?: boolean;
 }
 
 export interface MarkersProps {
@@ -18,6 +19,7 @@ export interface MarkersProps {
   showMap: any;
   activeDealer: any;
   appendFflToCompanyName?: boolean;
+  nfaCart?: boolean;
 }
 
 export interface DealerProps {

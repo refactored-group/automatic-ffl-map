@@ -3,8 +3,10 @@ import formatPhoneNumber from './../../PhoneNumberFormatter';
 export const handleSelect = (
   dealer: any,
   selectDealer: any,
-  options: { appendFflToCompanyName?: boolean } = {},
+  options: { appendFflToCompanyName?: boolean; nfaCart?: boolean } = {},
 ) => {
+  if (options.nfaCart && (!dealer.nfa || dealer.nfa.accepts_transfers === false)) return;
+
   const formattedDealerPhoneNumber = formatPhoneNumber({ phoneNumber: dealer.phone_number });
   const shippingCompanyName = dealer.shipping_company_name ?? dealer.business_name;
   const company =
@@ -35,6 +37,9 @@ export const handleSelect = (
     fflID: dealer.license,
     uuid: dealer.uuid,
     expirationDate: dealer.license_expiration_date || null,
+    ...(options.nfaCart
+      ? { fflType: 'nfa', nfaAcceptanceConfirmed: dealer.nfa.accepts_transfers === null }
+      : {}),
     ...shippingRecipient,
   });
 };

@@ -1,3 +1,9 @@
+export interface NfaDealerDetails {
+  accepts_transfers: boolean | null;
+  sot_on_file: boolean;
+  notes: string | null;
+}
+
 export interface DealerMapProps {
   googleMapsApiKey: string;
   dealers: any[];
@@ -9,6 +15,7 @@ export interface DealerMapProps {
   dealersHeight: number;
   loading: boolean;
   appendFflToCompanyName?: boolean;
+  nfaCart?: boolean;
 }
 
 interface Dealer {
@@ -23,6 +30,7 @@ interface Dealer {
   schedules: any;
   labels: Array<string>;
   uuid?: string;
+  nfa?: NfaDealerDetails;
   license_expiration_date?: string | null;
   shipping_recipient_first_name?: string;
   shipping_recipient_last_name?: string;
@@ -36,6 +44,7 @@ export interface DealerCardProps {
   setActiveDealer: Dealer;
   selectDealer: (dealer: Dealer) => void;
   appendFflToCompanyName?: boolean;
+  nfaCart?: boolean;
 }
 
 export interface DealerListProps {
@@ -48,15 +57,19 @@ export interface DealerListProps {
   handleActiveDealer: (dealer: any) => void;
   selectDealer: (dealer: any) => void;
   appendFflToCompanyName?: boolean;
+  nfaCart?: boolean;
+  includeUnknownNfa?: boolean;
+  searchFailed?: boolean;
 }
 
 interface Fee {
   name: string;
-  amount: number;
+  amount: string | number;
 }
 
 export interface FeesProps {
   fees: Fee[];
+  showNfaFeeNote?: boolean;
 }
 
 

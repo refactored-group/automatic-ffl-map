@@ -3,6 +3,8 @@ import { useMap, InfoWindow, Marker } from '@vis.gl/react-google-maps';
 import { MarkersProps, DealerProps } from './types';
 import { handleSelect, onMarkerClick } from './utils';
 import { mapConfigs } from './constants';
+import { NfaTransferNotice } from '../Locator/NfaDealerDetails';
+import Fees from '../Locator/Fees';
 
 const createSvgMarker = (dealer: DealerProps) => {
   const isGoogleDefined = typeof google !== 'undefined';
@@ -17,8 +19,12 @@ const createSvgMarker = (dealer: DealerProps) => {
   };
 };
 
-const Markers = ({ dealers, prevDealersRef, state, setState, selectDealer, setActiveDealer, showMap, activeDealer, appendFflToCompanyName }: MarkersProps) => {
+const Markers = ({ dealers, prevDealersRef, state, setState, selectDealer, setActiveDealer, showMap, activeDealer, appendFflToCompanyName, nfaCart }: MarkersProps) => {
   const map = useMap();
+  const nfa = state.activeDealer?.nfa;
+  const requiresConfirmation = nfaCart && nfa?.accepts_transfers === null;
+  const selectionDisabled = appendFflToCompanyName === undefined ||
+    (nfaCart && (!nfa || nfa.accepts_transfers === false));
 
   const fitMapToBounds = (map: google.maps.Map, dealers: DealerProps[], prevDealersRef: React.MutableRefObject<any[]>) => {
     const bounds = new google.maps.LatLngBounds();
@@ -95,14 +101,16 @@ const Markers = ({ dealers, prevDealersRef, state, setState, selectDealer, setAc
                     <strong className="text-black">Phone:</strong> <a href={`tel:${state.activeDealerPhone}`} className="text-blue-500 mt-1 focus:outline-none focus:ring-0">{state.activeDealerPhoneFormatted}</a>
                 </p>
               </div>
-                <div className='h-12 flex items-center justify-center overflow-hidden'>
+                {nfa && <Fees fees={state.activeDealer.fees} showNfaFeeNote />}
+                <NfaTransferNotice nfa={nfa} nfaCart={nfaCart} />
+                <div className='min-h-12 flex items-center justify-center mt-1'>
                   <button
                     type="button"
-                    disabled={appendFflToCompanyName === undefined}
+                    disabled={selectionDisabled}
                     className={`relative px-4 py-2 rounded block w-full disabled:opacity-50 ${state.activeDealer.preferred ? 'bg-secondary' : 'bg-primary hover:bg-hover'}`}
-                    onClick={() => handleSelect(state.activeDealer, selectDealer, { appendFflToCompanyName })}>
+                    onClick={() => handleSelect(state.activeDealer, selectDealer, { appendFflToCompanyName, nfaCart })}>
                     <span className={`absolute inset-0 rounded ${state.activeDealer.preferred ? 'bg-secondary' : 'bg-primary hover:bg-hover'}`}></span>
-                    <span className="relative z-10 font-bold text-white">SELECT</span>
+                    <span className="relative z-10 font-bold text-white">{requiresConfirmation ? 'Select — I’ve confirmed' : 'SELECT'}</span>
                   </button>
                 </div>
             </div>
