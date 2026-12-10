@@ -1,9 +1,9 @@
 import { FeesProps } from './types';
 
 export default function Fees(props: FeesProps): JSX.Element | null {
-  const { fees } = props;
+  const { fees = [], showNfaFeeNote } = props;
 
-  if (fees.length == 0) {
+  if (!fees?.length) {
     return null;
   }
 
@@ -17,6 +17,11 @@ export default function Fees(props: FeesProps): JSX.Element | null {
           })
         }
       </ul>
+      {showNfaFeeNote && fees.some(fee => /^NFA\b/i.test(fee.name)) && (
+        <p className="mt-1 text-xs text-gray-500">
+          Reported fees may be outdated or inaccurate. Confirm the current fee with the dealer.
+        </p>
+      )}
     </div>
   );
 }

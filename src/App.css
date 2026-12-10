@@ -49,14 +49,16 @@ html, body {
 }
 
 .tag {
-    display: inline-block;
-    padding: 4px 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 25px;
+    padding: 4px 6px;
     border-radius: 6px;
     font-size: 10px;
     font-weight: 500;
+    line-height: 1.5;
     border: 1px solid transparent;
-    margin-right: 10px;
-    margin-bottom: 6px;
   }
 
   /* Different tag styles */
@@ -94,13 +96,46 @@ html, body {
     background-color: #dcfce7;
     border: 1px solid #22c55e;
     color: #22c55e;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 4px 8px;
-    margin-bottom: 0;
-    vertical-align: middle;
+    min-width: 25px;
+    padding-inline: 0;
   }
+
+.dealer-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.dealer-tags:empty {
+    display: none;
+}
+
+.sot-label {
+    background-color: #f0fdfa;
+    border-color: #0f766e;
+    color: #115e59;
+}
+
+button.tag:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.dealer-badge-tooltip {
+    position: fixed;
+    z-index: 1000;
+    width: max-content;
+    max-width: min(15rem, calc(100vw - 16px));
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: #253043;
+    color: white;
+    font-size: 12px;
+    line-height: 1.4;
+    box-shadow: 0 2px 8px #0002;
+}
 
 #searchTextBox {
     @media (max-width: 299px) {
